@@ -1,4 +1,4 @@
-# LLM Agent API Security Assessment
+# LLM Agent API & AI Security Assessment
 
 A security-focused LLM-powered API application built with FastAPI to explore and assess security risks in AI agent architectures.
 
