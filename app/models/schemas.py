@@ -1,4 +1,6 @@
+
 from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel, EmailStr, Field
 
@@ -29,6 +31,7 @@ class TokenResponse(BaseModel):
 
 
 class AgentChatRequest(BaseModel):
+    conversation_id: int = Field(gt=0)
     message: str = Field(min_length=1, max_length=2000)
 
 
@@ -62,3 +65,9 @@ class MessageResponse(BaseModel):
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class AgentToolIntent(BaseModel):
+    tool_name: str | None = None
+    arguments: dict[str, Any] = Field(default_factory=dict)
+    response: str = ""
