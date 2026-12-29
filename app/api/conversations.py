@@ -41,7 +41,7 @@ def get_my_conversations(
     return conversations
 
 
-# INTENTIONALLY VULNERABLE ENDPOINT - BOLA TESTING
+# Retrieve a conversation only if it belongs to the authenticated user.
 
 @router.get("/{conversation_id}", response_model=ConversationResponse)
 def get_conversation(

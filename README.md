@@ -114,7 +114,7 @@ llm-agent-api-security/
 Clone the project and enter its directory:
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
+git clone https://github.com/ishantchandola/llm-agent-api-security.git
 cd llm-agent-api-security
 ```
 
