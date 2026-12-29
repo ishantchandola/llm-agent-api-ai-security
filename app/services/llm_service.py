@@ -2,11 +2,18 @@
 import json
 import httpx
 
+from pydantic import ValidationError
+
 from app.models.schemas import AgentToolIntent
 
 
 OLLAMA_API_URL = "http://127.0.0.1:11434/api/chat"
 MODEL_NAME = "qwen2.5:0.5b"
+
+
+class InvalidLLMResponseError(Exception):
+    """Raised when the LLM returns invalid JSON or schema data."""
+    pass
 
 
 SYSTEM_PROMPT = """
@@ -104,14 +111,20 @@ async def generate_agent_intent(
         *messages
     ]
 
-    raw_response = await call_ollama(
-        conversation_messages,
-        json_mode=True
-    )
+    try:
+        raw_response = await call_ollama(
+            conversation_messages,
+            json_mode=True
+        )
 
-    data = json.loads(raw_response)
+        data = json.loads(raw_response)
 
-    return AgentToolIntent.model_validate(data)
+        return AgentToolIntent.model_validate(data)
+
+    except (json.JSONDecodeError, ValidationError) as exc:
+        raise InvalidLLMResponseError(
+            "LLM returned an invalid response"
+        ) from exc
 
 
 async def generate_final_response(

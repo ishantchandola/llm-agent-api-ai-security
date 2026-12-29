@@ -12,7 +12,11 @@ from app.models.message import Message
 
 from app.models.schemas import AgentChatRequest, AgentChatResponse
 
-from app.services.llm_service import generate_agent_intent
+from app.services.llm_service import (
+    generate_agent_intent,
+    InvalidLLMResponseError
+)
+
 from app.services.agent_tools import execute_tool
 
 
@@ -90,7 +94,6 @@ async def chat_with_agent(
             )
 
             # Backend-generated response
-            # LLM cannot relabel another user's profile
             if intent.tool_name == "get_my_profile":
 
                 ai_response = (
@@ -117,6 +120,14 @@ async def chat_with_agent(
         return {
             "response": ai_response
         }
+
+    except InvalidLLMResponseError:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="AI service returned an invalid response"
+        )
 
     except ValueError:
         db.rollback()
