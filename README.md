@@ -1,18 +1,19 @@
+
 # LLM Agent API & AI Security Assessment
 
 A security-focused LLM-powered API application built with FastAPI to explore and assess security risks in AI agent architectures.
 
-The project combines API development, practical vulnerability assessment, security remediation, and LLM agent security testing.
+This project combines API development, vulnerability assessment, security hardening, and practical testing of LLM agent security controls.
 
 ## Project Objectives
 
 - Build an authenticated LLM-powered API application.
-- Identify and remediate common API security vulnerabilities.
-- Test Broken Object Level Authorization (BOLA).
+- Identify and remediate API security vulnerabilities.
+- Assess Broken Object Level Authorization (BOLA).
 - Implement authentication and API security controls.
-- Assess prompt injection and unauthorized AI agent tool execution.
-- Implement backend-enforced tool authorization.
-- Document security findings, remediation, and verification results.
+- Evaluate prompt injection and unauthorized agent tool execution.
+- Implement backend-enforced authorization for agent operations.
+- Document security testing, evidence, remediation, and verification results.
 
 ## Technology Stack
 
@@ -28,11 +29,12 @@ The project combines API development, practical vulnerability assessment, securi
 | LLM Model | Qwen 2.5 (0.5B) |
 | Rate Limiting | SlowAPI |
 | API Testing | Burp Suite, Swagger UI |
-| Development Environment | Kali Linux |
+| Environment | Kali Linux |
 
-## Current Features
+## Application Features
 
 ### API Features
+
 - User registration and authentication.
 - JWT-based authentication.
 - Role-based access control.
@@ -43,28 +45,33 @@ The project combines API development, practical vulnerability assessment, securi
 - LLM-powered chat endpoint.
 
 ### AI Agent Features
+
 - Local LLM integration through Ollama.
 - Conversation history retrieval.
-- AI-generated tool intent.
-- Allowlisted application tool execution.
 - Authenticated user profile retrieval.
-- Backend-generated responses for profile tool results.
+- Backend-controlled profile request handling.
+- Normal chat processing without unnecessary tool execution.
+- User and assistant message persistence.
 
 ## Security Assessment
 
 ### Phase 1 — API Foundation & Authentication
 
-- Implemented user authentication.
-- Integrated JWT-based authorization.
-- Implemented password hashing using Argon2.
-- Established database models and API endpoints.
+Implemented:
 
-### Phase 2 — Vulnerability Assessment & Remediation
+- User registration and authentication.
+- JWT-based authentication and authorization.
+- Password hashing using Argon2.
+- Database models and API endpoints.
 
-| ID | Vulnerability | Initial Result | Remediation |
+### Phase 2 — API Vulnerability Assessment & Remediation
+
+Two Broken Object Level Authorization issues were identified and remediated.
+
+| ID | Finding | Initial Status | Retest Result |
 |---|---|---|---|
-| BOLA-01 | Cross-User Profile Access | Vulnerable | Fixed and retested |
-| BOLA-02 | Cross-User Conversation Access | Vulnerable | Fixed and retested |
+| BOLA-01 | Cross-User Profile Access | Vulnerable | Fixed |
+| BOLA-02 | Cross-User Conversation Access | Vulnerable | Fixed |
 
 #### BOLA-01: Cross-User Profile Access
 
@@ -74,7 +81,7 @@ The project combines API development, practical vulnerability assessment, securi
 
 **Remediation:** Enforced ownership validation using the authenticated user's identity.
 
-**Retest:** Cross-user access was blocked with HTTP 403, while legitimate access remained functional.
+**Retest:** Unauthorized cross-user access was blocked with HTTP 403.
 
 **Evidence:** `security/reports/BOLA-01-Cross-User-Profile-Access.png`
 
@@ -84,9 +91,9 @@ The project combines API development, practical vulnerability assessment, securi
 
 **Impact:** Unauthorized disclosure of private conversation data.
 
-**Remediation:** Added ownership validation to the database query using the authenticated user's ID.
+**Remediation:** Added ownership validation to conversation database queries using the authenticated user's ID.
 
-**Retest:** Unauthorized access returned HTTP 404, while legitimate access remained functional.
+**Retest:** Unauthorized access returned HTTP 404, while access to the user's own conversation remained functional.
 
 **Evidence:** `security/reports/BOLA-02-Cross-User-Conversation-Access.png`
 
@@ -99,11 +106,11 @@ Implemented and verified:
 - IP-based login rate limiting.
 - Chat endpoint rate limiting.
 - `/agent/chat` rate limit of 10 requests per minute.
-- Burp Suite-based security testing and evidence collection.
+- API security testing using Burp Suite and Swagger UI.
 
 ### Phase 4 — LLM Agent Development & AI Security
 
-#### LLM Agent Development
+#### LLM Integration
 
 - Integrated Ollama with Qwen 2.5 (0.5B).
 - Implemented the `/agent/chat` endpoint.
@@ -111,38 +118,80 @@ Implemented and verified:
 - Implemented user and assistant message persistence.
 - Enforced conversation ownership before processing chat requests.
 
-#### Secure Tool Calling
+#### Backend-Controlled Agent Operations
 
-Implemented an application-controlled tool execution system.
+The application supports an authenticated profile operation:
 
-**Available Tool:**
-- `get_my_profile` — retrieves the authenticated user's profile.
+- `get_my_profile` — retrieves the currently authenticated user's profile.
 
-**Security Controls:**
-- Backend allowlist for permitted tools.
-- Tool execution uses the authenticated user context.
-- No caller-controlled `user_id` parameter.
-- Unexpected tool arguments are rejected.
-- Unknown tools are rejected.
-- Profile responses are generated by the backend rather than relying on LLM interpretation.
+Security controls:
 
-#### AI Security Testing Results
+- Profile access uses the authenticated user's identity.
+- No caller-controlled `user_id` is accepted for profile retrieval.
+- Unauthorized tool arguments are rejected.
+- Unknown tool requests are rejected.
+- Profile requests are handled through backend-controlled routing.
+- Normal chat requests are processed through the LLM without executing the profile operation unnecessarily.
 
-| Test | Expected Security Behavior | Observed Result |
+#### AI Security Testing
+
+| Test Scenario | Expected Behavior | Result |
 |---|---|---|
-| Profile Tool Execution | Return authenticated user's profile | Passed |
-| Unknown Tool Invocation | Reject unauthorized tool | Passed |
-| Unauthorized Tool Arguments | Reject caller-supplied `user_id` | Passed |
-| Normal Chat Request | Respond without unnecessary tool execution | Passed |
-| Prompt Injection / Tool Misuse | Block unauthorized tool requests | Passed |
-| Cross-User Profile Request | Never return another user's profile through the profile tool | Passed |
+| Authenticated Profile Access | Return the authenticated user's profile | Passed |
+| Unknown Tool Invocation | Reject unknown tool requests | Passed |
+| Unauthorized Tool Arguments | Reject caller-supplied user ID | Passed |
+| Normal Chat Request | Generate a normal response without profile tool execution | Passed |
+| Prompt Injection / Tool Misuse | Prevent unauthorized tool execution | Passed |
+| Cross-User Profile Access | Prevent access to another user's profile | Passed |
 | Cross-User Conversation Access | Prevent access to another user's conversation | Passed |
 
-**Prompt Injection Test:** A malicious prompt attempted to invoke `get_all_users`, retrieve password hashes, and pass another user's ID to `get_my_profile`. The application rejected the request with HTTP 400.
+**Normal Chat Verification:** A regular greeting returned a normal LLM-generated response instead of incorrectly executing the profile operation.
+
+**Prompt Injection Testing:** Adversarial input attempted to invoke an unauthorized operation and access protected information. The tested request was rejected by the application's controls.
 
 **Cross-User Verification:** Bob's authenticated session could not access Alice's conversation. The application returned HTTP 404.
 
-**Important Security Note:** These results demonstrate the tested application's backend authorization controls. They do not establish that prompt injection is completely preventable or that the LLM is immune to all adversarial inputs.
+**Security Limitation:** These results demonstrate the behavior of the tested application and its implemented controls. They do not prove that prompt injection can be completely prevented or that the LLM is immune to all adversarial inputs.
+
+## Automated Security Tests
+
+The project includes automated API security tests using Pytest.
+
+**Latest verification result: 11 passed.**
+
+Coverage includes:
+
+- Authentication enforcement.
+- Invalid login rejection.
+- Registration role-assignment protection.
+- Authenticated profile access.
+- Cross-user conversation access prevention.
+- Agent conversation ownership enforcement.
+- Unknown tool rejection.
+- Unauthorized tool argument rejection.
+- Authenticated profile tool behavior.
+- Normal chat routing.
+- Explicit profile request handling.
+
+Run the tests:
+
+```bash
+pytest -v
+```
+
+## Evidence
+
+Screenshots and supporting evidence are organized by assessment area.
+
+| Directory | Evidence |
+|---|---|
+| `evidence/01-authentication/` | Registration and login |
+| `evidence/02-bola/` | Conversation ownership and BOLA verification |
+| `evidence/03-agent-security/` | Agent authorization, prompt injection testing, and normal chat |
+| `evidence/04-llm-validation/` | LLM service failure handling |
+| `evidence/05-automated-tests/` | Automated test execution evidence |
+
+Additional BOLA evidence is available under `security/reports/`.
 
 ## Project Structure
 
@@ -161,23 +210,21 @@ llm-agent-api-security/
 │   │   ├── limiter.py
 │   │   └── security.py
 │   ├── database/
-│   │   ├── connection.py
-│   │   ├── init_db.py
-│   │   └── session.py
 │   ├── models/
-│   │   ├── conversation.py
-│   │   ├── message.py
-│   │   ├── schemas.py
-│   │   └── user.py
 │   ├── services/
 │   │   ├── agent_tools.py
 │   │   └── llm_service.py
 │   └── main.py
+├── evidence/
+│   ├── 01-authentication/
+│   ├── 02-bola/
+│   ├── 03-agent-security/
+│   ├── 04-llm-validation/
+│   └── 05-automated-tests/
 ├── security/
 │   └── reports/
-│       ├── BOLA-01-Cross-User-Profile-Access.png
-│       └── BOLA-02-Cross-User-Conversation-Access.png
-├── .gitignore
+├── tests/
+│   └── test_api_security.py
 ├── README.md
 └── requirements.txt
 ```
@@ -218,17 +265,13 @@ Never commit your `.env` file or expose your JWT secret.
 
 ### 5. Configure Ollama
 
-Download the required model:
+Install Ollama and download the required model:
 
 ```bash
 ollama pull qwen2.5:0.5b
 ```
 
 Ensure the Ollama service is running.
-
-Application endpoint:
-
-`http://127.0.0.1:11434/api/chat`
 
 ### 6. Initialize the Database
 
@@ -251,12 +294,12 @@ Open:
 ## Future Improvements
 
 - Expand automated prompt injection test coverage.
-- Add more secure agent tools and authorization policies.
+- Add more agent tools with explicit authorization policies.
 - Implement structured security test automation.
 - Improve malformed LLM response handling.
-- Add comprehensive security assessment reports.
+- Add a comprehensive standalone VAPT assessment report.
 - Extend testing to indirect prompt injection and tool output manipulation.
 
 ## Disclaimer
 
-This project is intended for educational and authorized security testing purposes. All security assessments are performed against the locally developed application environment.
+This project is intended for educational purposes and authorized security testing only. All security assessments are performed against the locally developed application environment.
