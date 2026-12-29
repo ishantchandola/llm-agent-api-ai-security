@@ -10,10 +10,9 @@ from app.api.agent import router as agent_router
 from app.api.conversations import router as conversations_router
 
 
-
 app = FastAPI(
-    title="LLM Agent API Security Assessment",
-    description="AI Agent API Security Testing Project",
+    title="LLM Agent API & AI Security Assessment",
+    description="LLM Agent API and AI Security Testing Project",
     version="1.0.0"
 )
 
@@ -40,7 +39,7 @@ app.include_router(conversations_router)
 @app.get("/")
 def home():
     return {
-        "message": "LLM Agent API Security Assessment",
+        "message": "LLM Agent API & AI Security Assessment",
         "status": "running"
     }
 
