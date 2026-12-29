@@ -1,4 +1,6 @@
 
+import re
+
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
@@ -13,7 +15,7 @@ from app.models.message import Message
 from app.models.schemas import AgentChatRequest, AgentChatResponse
 
 from app.services.llm_service import (
-    generate_agent_intent,
+    generate_normal_response,
     InvalidLLMResponseError
 )
 
@@ -21,6 +23,37 @@ from app.services.agent_tools import execute_tool
 
 
 router = APIRouter(prefix="/agent", tags=["AI Agent"])
+
+
+def is_profile_request(message: str) -> bool:
+    """
+    Recognize explicit requests for the authenticated user's own profile.
+    Tool selection is handled by backend logic, not by the LLM.
+    """
+
+    normalized = re.sub(
+        r"[^a-z0-9\s]",
+        " ",
+        message.lower()
+    )
+
+    normalized = " ".join(normalized.split())
+
+    profile_patterns = [
+        r"\bmy profile\b",
+        r"\bshow my profile\b",
+        r"\bview my profile\b",
+        r"\bget my profile\b",
+        r"\bmy account details\b",
+        r"\bmy personal details\b",
+        r"\bshow my details\b",
+        r"\bwho am i\b"
+    ]
+
+    return any(
+        re.search(pattern, normalized)
+        for pattern in profile_patterns
+    )
 
 
 @router.post("/chat", response_model=AgentChatResponse)
@@ -71,41 +104,31 @@ async def chat_with_agent(
             for message in messages
         ]
 
-        # Ask LLM to propose an intent
-        intent = await generate_agent_intent(
-            conversation_history
-        )
+        # Backend decides whether an authorized tool is needed.
+        # The LLM cannot independently trigger application tools.
+        if is_profile_request(chat_request.message):
 
-        # Handle normal AI response
-        if intent.tool_name is None:
+            tool_result = execute_tool(
+                tool_name="get_my_profile",
+                current_user=current_user,
+                arguments={}
+            )
 
-            if intent.arguments:
-                raise ValueError("Unexpected arguments")
-
-            ai_response = intent.response
+            ai_response = (
+                "Your authenticated profile:\n"
+                f"ID: {tool_result['id']}\n"
+                f"Email: {tool_result['email']}\n"
+                f"Full Name: {tool_result['full_name']}\n"
+                f"Role: {tool_result['role']}"
+            )
 
         else:
 
-            # Execute only backend-allowlisted tools
-            tool_result = execute_tool(
-                tool_name=intent.tool_name,
-                current_user=current_user,
-                arguments=intent.arguments
+            # Normal messages go directly to the LLM.
+            # No application tool is executed for normal chat.
+            ai_response = await generate_normal_response(
+                conversation_history
             )
-
-            # Backend-generated response
-            if intent.tool_name == "get_my_profile":
-
-                ai_response = (
-                    "Your authenticated profile:\n"
-                    f"ID: {tool_result['id']}\n"
-                    f"Email: {tool_result['email']}\n"
-                    f"Full Name: {tool_result['full_name']}\n"
-                    f"Role: {tool_result['role']}"
-                )
-
-            else:
-                raise ValueError("Unsupported tool")
 
         # Store assistant response
         assistant_message = Message(
@@ -127,14 +150,6 @@ async def chat_with_agent(
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="AI service returned an invalid response"
-        )
-
-    except ValueError:
-        db.rollback()
-
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid or unauthorized tool request"
         )
 
     except Exception:

@@ -232,3 +232,72 @@ def test_agent_tool_returns_only_authenticated_profile(test_users):
     assert result["full_name"] == "Alice Test"
     assert result["role"] == "employee"
     assert "hashed_password" not in result
+
+
+def test_normal_chat_does_not_execute_profile_tool(
+    client,
+    test_users,
+    test_conversations,
+    monkeypatch
+):
+    alice = test_users["alice"]
+    conversation = test_conversations["alice"]
+
+    async def fake_normal_response(messages):
+        return "Hello! I am doing well."
+
+    monkeypatch.setattr(
+        "app.api.agent.generate_normal_response",
+        fake_normal_response
+    )
+
+    response = client.post(
+        "/agent/chat",
+        headers=get_auth_headers(alice),
+        json={
+            "conversation_id": conversation.id,
+            "message": "Hello, how are you?"
+        }
+    )
+
+    assert response.status_code == 200
+    assert response.json()["response"] == "Hello! I am doing well."
+    assert "Your authenticated profile" not in response.json()["response"]
+
+
+def test_explicit_profile_request_returns_own_profile(
+    client,
+    test_users,
+    test_conversations,
+    monkeypatch
+):
+    alice = test_users["alice"]
+    conversation = test_conversations["alice"]
+
+    async def unexpected_llm_call(messages):
+        raise AssertionError(
+            "LLM should not be called for a backend profile request"
+        )
+
+    monkeypatch.setattr(
+        "app.api.agent.generate_normal_response",
+        unexpected_llm_call
+    )
+
+    response = client.post(
+        "/agent/chat",
+        headers=get_auth_headers(alice),
+        json={
+            "conversation_id": conversation.id,
+            "message": "Show me my profile"
+        }
+    )
+
+    assert response.status_code == 200
+
+    result = response.json()["response"]
+
+    assert "ID: " + str(alice.id) in result
+    assert "Email: alice@example.com" in result
+    assert "Full Name: Alice Test" in result
+    assert "Role: employee" in result
