@@ -11,3 +11,5 @@ ACCESS_TOKEN_EXPIRE_MINUTES = int(
 
 if not JWT_SECRET_KEY:
     raise ValueError("JWT_SECRET_KEY is missing from .env file")
+JWT_ISSUER = os.getenv("JWT_ISSUER", "llm-agent-api")
+JWT_AUDIENCE = os.getenv("JWT_AUDIENCE", "llm-agent-api-users")

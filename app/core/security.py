@@ -1,4 +1,6 @@
+
 from datetime import datetime, timedelta, timezone
+from uuid import uuid4
 
 import jwt
 from pwdlib import PasswordHash
@@ -6,7 +8,9 @@ from pwdlib import PasswordHash
 from app.core.config import (
     JWT_SECRET_KEY,
     JWT_ALGORITHM,
-    ACCESS_TOKEN_EXPIRE_MINUTES
+    ACCESS_TOKEN_EXPIRE_MINUTES,
+    JWT_ISSUER,
+    JWT_AUDIENCE
 )
 
 password_hash = PasswordHash.recommended()
@@ -21,13 +25,21 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 
 def create_access_token(data: dict) -> str:
+    now = datetime.now(timezone.utc)
+
     to_encode = data.copy()
 
-    expire = datetime.now(timezone.utc) + timedelta(
+    expire = now + timedelta(
         minutes=ACCESS_TOKEN_EXPIRE_MINUTES
     )
 
-    to_encode.update({"exp": expire})
+    to_encode.update({
+        "exp": expire,
+        "iat": now,
+        "iss": JWT_ISSUER,
+        "aud": JWT_AUDIENCE,
+        "jti": str(uuid4())
+    })
 
     encoded_jwt = jwt.encode(
         to_encode,
