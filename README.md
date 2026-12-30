@@ -234,8 +234,8 @@ llm-agent-api-security/
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/ishantchandola/llm-agent-api-security.git
-cd llm-agent-api-security
+git clone https://github.com/ishantchandola/llm-agent-api-ai-security.git
+cd llm-agent-api-ai-security
 ```
 
 ### 2. Create a Virtual Environment
@@ -291,13 +291,16 @@ Open:
 
 `http://127.0.0.1:8000/docs`
 
+## Detailed Assessment Report
+
+The complete security assessment, including methodology, findings, testing evidence, and remediation details, is available in [LLM Agent API & AI Security Assessment](docs/LLM-Agent-API-AI-Security-Assessment.md).
+
 ## Future Improvements
 
 - Expand automated prompt injection test coverage.
 - Add more agent tools with explicit authorization policies.
 - Implement structured security test automation.
 - Improve malformed LLM response handling.
-- Add a comprehensive standalone VAPT assessment report.
 - Extend testing to indirect prompt injection and tool output manipulation.
 
 ## Disclaimer
