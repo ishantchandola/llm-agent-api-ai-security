@@ -157,7 +157,7 @@ Security controls:
 
 The project includes automated API security tests using Pytest.
 
-**Latest verification result: 11 passed.**
+**Latest verification result: 14 passed, 0 failed.**
 
 Coverage includes:
 
@@ -172,6 +172,9 @@ Coverage includes:
 - Authenticated profile tool behavior.
 - Normal chat routing.
 - Explicit profile request handling.
+- Prompt injection scenario testing with mocked LLM behavior.
+- Untrusted tool-output framing verification with mocked LLM behavior.
+- Sensitive information disclosure checks for profile tool output.
 
 Run the tests:
 
@@ -297,11 +300,10 @@ The complete security assessment, including methodology, findings, testing evide
 
 ## Future Improvements
 
-- Expand automated prompt injection test coverage.
+- Expand testing against a real LLM to evaluate prompt-injection behavior.
 - Add more agent tools with explicit authorization policies.
-- Implement structured security test automation.
 - Improve malformed LLM response handling.
-- Extend testing to indirect prompt injection and tool output manipulation.
+- Consider indirect prompt injection testing if external document, web, or retrieval-based content ingestion is introduced.
 
 ## Disclaimer
 

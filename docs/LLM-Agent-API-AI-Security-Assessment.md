@@ -56,7 +56,8 @@ The results demonstrate that the tested authorization and agent controls behaved
 - Third-party services outside the local assessment environment.
 - Comprehensive cloud infrastructure security.
 - Full mobile application security testing.
-- Exhaustive testing of indirect prompt injection and all possible LLM attack techniques.
+- Indirect prompt injection testing, as the current implementation does not ingest external content.
+- Exhaustive testing of all possible LLM attack techniques.
 
 All testing was performed against the locally developed application environment.
 
@@ -229,7 +230,7 @@ These controls were verified through the documented assessment scenarios and aut
 
 The project uses Pytest for automated API security verification.
 
-**Latest execution result: 11 passed, 0 failed.**
+**Latest execution result: 14 passed, 0 failed.**
 
 | Test Case | Result |
 |---|---|
@@ -242,6 +243,9 @@ The project uses Pytest for automated API security verification.
 | Unknown agent tool is rejected | Passed |
 | Agent tool rejects unauthorized arguments | Passed |
 | Agent tool returns only authenticated profile | Passed |
+| Prompt injection cannot trigger unauthorized profile access (mocked LLM) | Passed |
+| Tool output is framed as untrusted data (mocked LLM) | Passed |
+| Profile tool does not disclose sensitive information | Passed |
 | Normal chat does not execute profile tool | Passed |
 | Explicit profile request returns own profile | Passed |
 
@@ -269,14 +273,15 @@ Additional BOLA finding screenshots are available in:
 
 `security/reports/`
 
-The automated test screenshot filename retains its original `9-passed` suffix for continuity, but its updated image shows the latest 11-passed execution.
+The existing automated-test screenshot is historical evidence and does not represent the latest 14-test execution.
 
 ## 11. Limitations
 
 - Testing was performed in a local development environment.
 - The assessment covered the documented test scenarios, not every possible attack vector.
 - Prompt injection defenses were tested against selected scenarios only.
-- Indirect prompt injection and extensive tool-output manipulation testing remain future work.
+- Indirect prompt injection was not applicable to the current implementation because it does not ingest external documents, web content, or retrieval-based content.
+- Tool-output handling was tested for untrusted-data framing using a mocked LLM; this does not establish resilience against all malicious tool outputs or real-model behavior.
 - No production deployment or external infrastructure assessment was performed.
 - The LLM service failure screenshot documents HTTP 502 error handling; it is not, by itself, evidence of a security vulnerability.
 
@@ -284,8 +289,9 @@ The automated test screenshot filename retains its original `9-passed` suffix fo
 
 - Expand automated authorization test coverage.
 - Add additional agent tools with explicit permission policies.
-- Test indirect prompt injection.
-- Evaluate tool output manipulation and untrusted tool responses.
+- Extend prompt-injection testing against a real LLM.
+- Reassess indirect prompt injection if external content ingestion is introduced.
+- Expand testing of malformed and adversarial tool outputs.
 - Improve malformed LLM response handling.
 - Add more comprehensive security regression tests.
 - Perform additional security testing before any production deployment.
@@ -296,7 +302,7 @@ The assessment identified two BOLA vulnerabilities during initial testing. Both 
 
 The application also demonstrated the expected behavior in the documented agent authorization, unauthorized tool argument, cross-user conversation access, and normal chat scenarios.
 
-The latest automated test suite completed with 11 passing tests.
+The latest automated test suite completed with 14 passing tests and no test failures.
 
 This project demonstrates practical experience in API security assessment, vulnerability remediation, evidence collection, automated security testing, and LLM agent security controls.
 
